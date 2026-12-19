@@ -1,0 +1,33 @@
+# Fixed list that maps a medicine name to a class. Only this file decides whether a
+# "blood thinner" is an anticoagulant. The model copies names; it never classifies.
+#
+# generic name: [Brand names (capitalized), other spoken forms (lowercase)]
+anticoagulant:
+  apixaban: [Eliquis]
+  rivaroxaban: [Xarelto]
+  dabigatran: [Pradaxa]
+  edoxaban: [Lixiana, Savaysa]
+  warfarin: [Coumadin, Jantoven]
+  enoxaparin: [Lovenox]
+  dalteparin: [Fragmin]
+  tinzaparin: [Innohep]
+  heparin: []
+
+antiplatelet:
+  aspirin: [asa, aspirina, baby aspirin, acetylsalicylic acid, Entrophen]
+  clopidogrel: [Plavix]
+  ticagrelor: [Brilinta]
+  prasugrel: [Effient]
+  dipyridamole: [Aggrenox]
+
+# Phrases that mean "some blood thinner" without saying which one.
+generic_terms:
+  - blood thinner
+  - blood thinners
+  - thinner
+  - anticoagulant
+  - anticoagulante
+  - anticoagulantes
+  - something for his heart
+  - something for her heart
+  - para la sangre

@@ -1,0 +1,415 @@
+# The clinician-owned part of Baton.
+#
+# - `fields` are the case card, in display order.
+# - A field with `ask:` is asked on the witness line, in this order, while
+#   `ask_when` (a rule in baton/witness.py) says the card still needs it.
+# - `roles` decides who is notified when the field changes. No model is involved.
+# - `teams` says what each team is there to do, and what its view must always show.
+#   The model arranges the rest of the view for this patient (baton/views.py).
+# - `steps` are the only next steps a team can be shown. `when` is checked by code.
+# - Every question is written here, by people. The model never writes questions;
+#   it only reads answers and translates these templates.
+#
+# Placeholders: {first_name} {he} {him} {his} {He} {drug_said} {hospital}
+
+hospital: Riverbend Regional Hospital (fictional)
+
+roles:
+  stroke_md: Stroke physician
+  ed: ED team
+  ct: CT
+  pharmacy: Pharmacy
+  registration: Registration
+  telestroke: Telestroke
+
+teams:
+  stroke_md:
+    job: Decide on treatment. Settle the two facts that decide it.
+    must_show: [last_known_well, blood_thinner, last_dose, deficits, blood_pressure, glucose]
+  ed:
+    job: Receive the patient, get them stable and get them to CT.
+    must_show: [alertness, iv_access, blood_pressure, deficits, glucose]
+  ct:
+    job: Scan the head and the blood vessels as soon as the patient arrives.
+    must_show: [last_known_well, deficits, allergies_kidneys, iv_access]
+  pharmacy:
+    job: Have the right medicines and doses ready.
+    must_show: [blood_thinner, last_dose, weight, allergies_kidneys]
+  registration:
+    job: Find the right chart and register the patient before they arrive.
+    must_show: [patient_name, health_card, date_of_birth]
+  telestroke:
+    job: Advise the team from another hospital, by video.
+    must_show: [last_known_well, blood_thinner, last_dose, deficits, lams]
+
+# Placeholders: {arrival} {family} {language}
+steps:
+  confirm_time:
+    text: "Confirm last known well. The sources disagree."
+    teams: [stroke_md]
+    when: [conflict:last_known_well]
+    always: true
+  name_thinner:
+    text: "The blood thinner has no confirmed name. Ask for the label."
+    teams: [stroke_md, pharmacy]
+    when: [unnamed:blood_thinner]
+    always: true
+  confirm_thinner:
+    text: "Confirm the blood thinner with the family."
+    teams: [stroke_md]
+    when: [named:blood_thinner, unconfirmed:blood_thinner]
+  call_family:
+    text: "Call {family} back. They asked to speak with a person."
+    teams: [stroke_md, ed]
+    when: [callback]
+    always: true
+  call_family_now:
+    text: "Call {family} now. They reported a new emergency on the way in."
+    teams: [ed]
+    when: [emergency]
+    always: true
+  hold_scanner:
+    text: "Have the scanner free for {arrival}."
+    teams: [ct]
+    when: [known:eta]
+  contrast_history:
+    text: "Raise the allergy history with the stroke physician before giving contrast."
+    teams: [ct]
+    when: [known:allergies_kidneys]
+  open_time:
+    text: "Last known well is still in dispute. Check for a confirmed time before the scan."
+    teams: [ct, telestroke]
+    when: [conflict:last_known_well]
+  ready_bay:
+    text: "Have a monitored bay ready for {arrival}."
+    teams: [ed]
+    when: [known:eta]
+  place_iv:
+    text: "No working IV yet. Have someone ready to place one at the door."
+    teams: [ed]
+    when: [known:iv_access, has_no:iv_access]
+    always: true
+  no_iv_for_scan:
+    text: "No working IV yet. Check with the ED before planning contrast."
+    teams: [ct]
+    when: [known:iv_access, has_no:iv_access]
+    always: true
+  weigh:
+    text: "Weigh the patient on arrival. The weight so far is the family's estimate."
+    teams: [ed, pharmacy]
+    when: [estimate:weight]
+  discuss_thinner:
+    text: "Tell the stroke physician this patient takes an anticoagulant."
+    teams: [pharmacy]
+    when: [anticoagulant:blood_thinner]
+  flag_allergy:
+    text: "Check the allergy history before preparing anything."
+    teams: [pharmacy]
+    when: [known:allergies_kidneys]
+  interpreter:
+    text: "Book a {language} interpreter for {arrival}."
+    teams: [ed, registration]
+    when: [interpreter]
+    always: true
+  repeat_card:
+    text: "Don't open a chart yet. Ask the crew to repeat the health card number."
+    teams: [registration]
+    when: [mismatch:health_card]
+    always: true
+  open_chart:
+    text: "The health card readback matched. Find the chart now."
+    teams: [registration]
+    when: [verified:health_card]
+  find_card:
+    text: "No health card yet. Ask the family for it at the desk."
+    teams: [registration]
+    when: [missing:health_card]
+  meet_family:
+    text: "Watch for {family} at the Emergency entrance."
+    teams: [ed, registration]
+    when: [known:family_eta]
+  read_packet:
+    text: "Read the open questions in the packet first. They are not settled."
+    teams: [telestroke]
+    when: [conflict:last_known_well]
+
+fields:
+  # ---------------------------------------------------------------- Patient
+  - key: patient_name
+    label: Patient name
+    type: name
+    group: Patient
+    roles: [registration, stroke_md, ed, telestroke]
+    hint: The patient's name. Put the name itself in `answer`.
+
+  - key: health_card
+    label: Health card
+    type: id_number
+    private: true
+    group: Patient
+    roles: [registration, telestroke]
+    hint: Health card number as the paramedic said it. Put the number and version code in `answer`.
+
+  - key: age
+    label: Age
+    type: number
+    unit: years
+    min: 0
+    max: 120
+    group: Patient
+    roles: [stroke_md, ed, ct, pharmacy, telestroke]
+    hint: Age in years.
+
+  - key: sex
+    label: Sex
+    type: sex
+    group: Patient
+    roles: [stroke_md, ed, telestroke]
+    hint: Sex as said (e.g. "male"). Put the word in `answer`.
+
+  - key: date_of_birth
+    label: Date of birth
+    type: date
+    private: true
+    group: Patient
+    roles: [registration, telestroke]
+    hint: Date of birth, with the month and the year. Put the date as said in `answer`.
+
+  - key: eta
+    label: Ambulance ETA
+    type: duration
+    group: Patient
+    roles: [stroke_md, ed, ct, pharmacy, registration, telestroke]
+    hint: Minutes until the ambulance arrives. Number in `number`, unit in `unit`.
+
+  # ---------------------------------------------------------------- Timing
+  - key: last_known_well
+    label: Last known well
+    type: time
+    critical: true
+    group: Timing
+    roles: [stroke_md, ed, ct, telestroke]
+    hint: >-
+      The last time the patient was seen or known to be their normal self.
+      NOT the time symptoms were found or noticed (that is symptom_discovery).
+    ask_when: not_witnessed
+    ask:
+      question: "When was the last time you saw {first_name} completely normal, and what was {he} doing then?"
+      no_clock: "Do you know roughly what time that was? A range is fine."
+      night: "Did {first_name} get up at all during the night, and did {he} seem normal then?"
+
+  - key: symptom_discovery
+    label: Symptoms first noticed
+    type: time
+    group: Timing
+    roles: [stroke_md, ct, telestroke]
+    hint: When someone first found or noticed the symptoms.
+    ask_when: missing_unless_witnessed
+    ask:
+      question: "When did you first notice something was wrong?"
+      no_clock: "Do you know roughly what time that was?"
+
+  - key: wake_up
+    label: Woke up with symptoms
+    type: yesno
+    group: Timing
+    roles: [stroke_md, ct, telestroke]
+    hint: Whether the patient woke up with the symptoms. negated=true if they did not.
+
+  # ---------------------------------------------------------------- Medications & history
+  - key: blood_thinner
+    label: Blood thinners
+    type: drugs
+    critical: true
+    group: Medications & history
+    roles: [stroke_md, ed, pharmacy, telestroke]
+    hint: >-
+      Blood-thinning medicines. Copy each medicine name exactly as said or spelled into
+      `drug_names`. A generic phrase like "a blood thinner" gives drug_names [].
+      "No blood thinners" gives negated=true.
+    ask_when: not_named
+    ask:
+      question: "Does {first_name} take any blood thinners? If you have the bottle nearby, the name on the label helps most."
+      name: "Do you know the name of the blood thinner? If you can find the bottle, please read me the name on the label."
+      spell: "Could you spell the name on the label for me, letter by letter?"
+
+  - key: last_dose
+    label: Last blood-thinner dose
+    type: time
+    critical_if: anticoagulant
+    group: Medications & history
+    roles: [stroke_md, pharmacy, telestroke]
+    hint: When the blood thinner was last taken.
+    ask_when: anticoagulant_or_unknown
+    ask:
+      question: "When did {first_name} last take {drug_said}, as best you know?"
+      no_clock: "Do you know roughly what time that was?"
+
+  - key: recent_bleeding_surgery
+    label: Recent bleeding, surgery or falls
+    type: text
+    group: Medications & history
+    roles: [stroke_md, telestroke]
+    hint: Recent bleeding, surgery, procedures, falls or head injury (or that there were none).
+    ask_when: missing
+    ask:
+      question: "In the last three months, has {first_name} had any surgery, any bleeding, or a fall where {he} hit {his} head?"
+
+  - key: allergies_kidneys
+    label: Allergies & kidneys
+    type: text
+    group: Medications & history
+    roles: [ct, pharmacy, ed, stroke_md, telestroke]
+    hint: Allergies (medicines, scan dye or contrast) and kidney problems, or that there are none.
+    ask_when: missing
+    ask:
+      question: "Does {first_name} have any allergies, for example to a medicine or to the dye used for scans? And any kidney problems?"
+
+  - key: other_medicines
+    label: Other medicines
+    type: text
+    group: Medications & history
+    roles: [pharmacy, stroke_md]
+    hint: Medicines that are not blood thinners.
+
+  - key: baseline_function
+    label: Function before today
+    type: text
+    group: Medications & history
+    roles: [stroke_md, telestroke]
+    hint: How the patient managed day to day before today (independence, walking aids, care needs).
+    ask_when: missing
+    ask:
+      question: "Before today, how was {first_name} managing day to day: walking, dressing, getting around on {his} own?"
+
+  - key: weight
+    label: Weight
+    type: number
+    unit: kg
+    min: 20
+    max: 300
+    group: Medications & history
+    roles: [pharmacy, stroke_md]
+    hint: Body weight. Number in `number`, unit as said in `unit` (kg, kilos, pounds, lb).
+    ask_when: not_from_family
+    ask:
+      question: "About how much does {first_name} weigh? A rough guess is fine."
+
+  # ---------------------------------------------------------------- Exam
+  - key: deficits
+    label: Deficits
+    type: text
+    group: Exam
+    roles: [stroke_md, ed, ct, telestroke]
+    hint: Stroke symptoms or exam findings (weakness, speech, face, vision).
+
+  - key: lams
+    label: LAMS
+    type: number
+    min: 0
+    max: 5
+    group: Exam
+    roles: [stroke_md, ct, telestroke]
+    hint: Los Angeles Motor Scale score (0-5).
+
+  - key: glucose
+    label: Glucose
+    type: number
+    unit: mmol/L
+    min: 0.5
+    max: 50
+    group: Exam
+    roles: [stroke_md, ed, telestroke]
+    hint: Point-of-care blood glucose.
+
+  - key: blood_pressure
+    label: Blood pressure
+    type: bp
+    group: Exam
+    roles: [stroke_md, ed, pharmacy, telestroke]
+    hint: Blood pressure. Put the reading as said (e.g. "188 over 96") in `answer`.
+
+  - key: heart_rhythm
+    label: Heart rate & rhythm
+    type: text
+    group: Exam
+    roles: [stroke_md, ed, telestroke]
+    hint: Heart rate and whether it is regular.
+
+  - key: alertness
+    label: Alertness & oxygen
+    type: text
+    group: Exam
+    roles: [ed, stroke_md, telestroke]
+    hint: How awake the patient is, and their oxygen level.
+
+  - key: iv_access
+    label: IV line
+    type: text
+    group: Exam
+    roles: [ct, ed, pharmacy]
+    hint: The IV line, its size and place, or that there isn't one.
+
+  # ---------------------------------------------------------------- Family
+  - key: family_contact
+    label: Family contact
+    type: text
+    private: true
+    group: Family
+    roles: [registration, ed]
+    hint: Name, relationship and phone number of a family member or witness.
+
+  - key: language
+    label: Language / interpreter
+    type: text
+    group: Family
+    roles: [ed, registration, stroke_md]
+    hint: Languages spoken by the patient or family, or a need for an interpreter.
+
+  - key: decision_maker
+    label: Decision-maker
+    type: text
+    group: Family
+    roles: [stroke_md, ed]
+    hint: Who can make decisions for the patient if the patient cannot.
+    ask_when: missing
+    ask:
+      question: "If {first_name} can't make decisions right now, who would make them with the team?"
+
+  - key: family_eta
+    label: Family arriving
+    type: duration
+    group: Family
+    roles: [ed, registration]
+    hint: How many minutes until the family member arrives at the hospital.
+    ask_when: missing
+    ask:
+      question: "Are you coming to the hospital, and about how long until you get there?"
+
+# Fixed messages. The witness line never sends anything that is not on this list
+# (or a checked translation of it).
+messages:
+  opener: >-
+    Hi, this is an automated assistant texting for the stroke team at {hospital}.
+    {first_name} is on the way to us by ambulance. I have a few quick questions so the
+    team is ready when {he} arrives. You can ask for a person at any time.
+    First, are you driving right now?
+  driving_pause: >-
+    Please don't text while you're driving. If someone else is with you, they can
+    answer for you, or reply once you've stopped somewhere safe.
+  reask: "Sorry, I didn't quite catch that."
+  ack_dont_know: "That's okay, thank you."
+  ack_upset: "I'm sorry, I know this is a lot."
+  deflect_condition: >-
+    I'm an automated assistant, so I can't tell you how {first_name} is doing. The
+    stroke team will talk with you as soon as they can, and your answers are helping
+    them get ready.
+  person_requested: >-
+    I've let the team know you'd like to talk to a person, and they'll call you as soon
+    as they can.
+  new_emergency: "If anyone needs urgent help right now, please call 911. I'll stop texting so you can."
+  stopped: "Okay, I'll stop here. Thank you. The team will talk with you when you arrive."
+  closing: >-
+    Thank you, that really helps. If you can, please bring {his} pill bottles and
+    health card. When you arrive, go to the Emergency entrance and tell the desk you're
+    with {first_name}. The team will talk with you directly.

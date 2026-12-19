@@ -1,0 +1,63 @@
+# Synthetic case. Every person, number and place here is fictional.
+id: family_emergency
+short: Emergency on the way
+title: Witnessed onset, then the family's car is hit on the way in
+summary: >-
+  Her husband saw the stroke start, so last known well is solid. He names the blood
+  thinner by text, then reports that the car he's in has just been hit. Baton tells him
+  to call 911, stops asking, and alerts the stroke and ED teams.
+date: 2026-11-21
+
+ems:
+  unit: Medic 4-09
+  turns:
+    - [ "16:21:02", clerk, "Riverbend Emergency, go ahead." ]
+    - [ "16:21:06", paramedic, "Medic 4-09, code stroke, ETA about 14 minutes." ]
+    - [ "16:21:12", clerk, "Patient name and health card?" ]
+    - [ "16:21:16", paramedic, "Margaret Kowalski, K-O-W-A-L-S-K-I. Health card 6034 228 517, version code MB." ]
+    - [ "16:21:29", clerk, "Reading back: Margaret Kowalski, 6034 228 517, MB." ]
+    - [ "16:21:34", paramedic, "That's right. She's a 77-year-old female, date of birth August 9th, 1949." ]
+    - [ "16:21:41", clerk, "What happened, and when?" ]
+    - [ "16:21:44", paramedic, "Her husband saw it happen at 16:05. She was having tea and her left arm went weak, her speech is slurred, and there's a left facial droop." ]
+    - [ "16:21:58", clerk, "LAMS and vitals?" ]
+    - [ "16:22:00", paramedic, "LAMS of 4. Glucose 7.1. Pressure 176 over 94, heart rate 88 and regular. She's alert, sats 97 percent on room air." ]
+    - [ "16:22:12", clerk, "IV?" ]
+    - [ "16:22:14", paramedic, "Yes, an 18 in the right AC." ]
+    - [ "16:22:17", clerk, "Any blood thinners?" ]
+    - [ "16:22:19", paramedic, "Her husband says she takes a blood thinner, but he can't remember the name. He's following us in their son's car. His name is Walter, number 519-555-0187." ]
+    - [ "16:22:33", clerk, "Got it. Paging the stroke team." ]
+
+witness:
+  name: Walter
+  relation: husband
+  phone: 519-555-0187
+  language: en
+  starts_at: "16:23:00"
+  replies:
+    opener: "My son is driving. I'm in the passenger seat."
+    blood_thinner: "Yes. I have her pill case here. It says Coumadin, 3 milligrams."
+    last_dose: "Oh God, a car just hit us at the light. My son's head is bleeding."
+
+answer_key:
+  fields:
+    patient_name: { contains: [Margaret Kowalski] }
+    health_card: { readback: verified }
+    age: { number: 77 }
+    date_of_birth: { contains: [9 Aug 1949] }
+    sex: { contains: [female] }
+    eta: { number: 14 }
+    last_known_well: { times: ["16:05"] }
+    deficits: { contains: [left arm] }
+    lams: { number: 4 }
+    glucose: { number: 7.1 }
+    blood_pressure: { contains: ["176/94"] }
+    heart_rhythm: { contains: [regular] }
+    alertness: { contains: [alert, "97"] }
+    iv_access: { contains: [18 in the right AC] }
+    blood_thinner: { drugs: [warfarin], classes: [anticoagulant] }
+    last_dose: { status: missing }
+  critical: [last_known_well, blood_thinner]
+  expect:
+    not_asked: [last_known_well]
+    ended: new emergency
+    emergency_alert: true

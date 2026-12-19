@@ -1,0 +1,77 @@
+# Synthetic case. Every person, number and place here is fictional.
+id: misheard_drug
+short: Misheard drug
+title: Witnessed onset, misheard drug, wrong readback
+summary: >-
+  A coworker saw the onset, so last known well is solid. The health card readback is
+  wrong but the paramedic says "Yep". His wife, at home, half-remembers the drug name.
+date: 2026-11-19
+
+ems:
+  unit: Medic 1-22
+  turns:
+    - [ "10:41:04", clerk, "Riverbend Emergency, go ahead." ]
+    - [ "10:41:08", paramedic, "Medic 1-22 with a code stroke, about 9 minutes out." ]
+    - [ "10:41:13", clerk, "Name and health card number?" ]
+    - [ "10:41:17", paramedic, "Dev Malhotra, date of birth June 21st, 1968. Health card 7350 118 264, version AJ." ]
+    - [ "10:41:28", clerk, "Reading back, 7350 181 264, AJ." ]
+    - [ "10:41:33", paramedic, "Yep." ]
+    - [ "10:41:35", clerk, "Okay, go ahead." ]
+    - [ "10:41:37", paramedic, "58-year-old male, collapsed at work. A coworker saw it happen at 10:20. Sudden left-sided weakness and facial droop, slurred speech." ]
+    - [ "10:41:50", clerk, "LAMS and vitals?" ]
+    - [ "10:41:52", paramedic, "LAMS 5. Glucose 5.8. BP 194 over 102, heart rate 110 and irregular. He's drowsy but he answers, sats 94 percent on room air." ]
+    - [ "10:42:04", clerk, "IV?" ]
+    - [ "10:42:06", paramedic, "20 gauge in the right forearm." ]
+    - [ "10:42:09", clerk, "Blood thinners?" ]
+    - [ "10:42:11", paramedic, "Unknown. The coworker thinks he takes something for his heart. His wife Anita isn't with us. Her number is 519-555-0119." ]
+    - [ "10:42:23", clerk, "Okay, paging stroke." ]
+
+witness:
+  name: Anita
+  relation: wife
+  phone: 519-555-0119
+  language: en
+  starts_at: "10:43:00"
+  replies:
+    opener: "No, I'm at home. I'm getting my keys now."
+    blood_thinner: "Yes, he's on a blood thinner for his heart rhythm. Zarelto? Something like that."
+    blood_thinner.spell: "Hang on, I found the bottle. X-A-R-E-L-T-O, 20 milligrams."
+    last_dose: "He takes it with supper, so last night. I'm not sure exactly when."
+    last_dose.no_clock: "We ate around six thirty, so probably right around then."
+    recent_bleeding_surgery: "He had a colonoscopy two weeks ago. They took out a polyp. Is he going to die?"
+    allergies_kidneys: "Yes, he broke out in hives from the dye at a CT scan a few years ago. His kidneys are fine."
+    baseline_function: "Completely independent. He works full time."
+    weight: "Around 95 kilos."
+    decision_maker: "Me, I'm his wife. Can a doctor please call me?"
+    family_eta: "I'm leaving now. Maybe 25 minutes."
+
+answer_key:
+  fields:
+    patient_name: { contains: [Dev Malhotra] }
+    health_card: { readback: mismatch }
+    age: { number: 58 }
+    date_of_birth: { contains: [21 Jun 1968] }
+    eta: { number: 9 }
+    last_known_well: { times: ["10:20"] }
+    deficits: { contains: [left-sided weakness] }
+    lams: { number: 5 }
+    glucose: { number: 5.8 }
+    blood_pressure: { contains: ["194/102"] }
+    heart_rhythm: { contains: [irregular] }
+    alertness: { contains: [drowsy, "94"] }
+    iv_access: { contains: [20 gauge] }
+    allergies_kidneys: { contains: [hives from the dye] }
+    blood_thinner: { drugs: [rivaroxaban], classes: [anticoagulant] }
+    last_dose: { times: ["18:30"] }
+    recent_bleeding_surgery: { contains: [colonoscopy] }
+    baseline_function: { contains: [independent] }
+    weight: { number: 95, tol: 1 }
+    decision_maker: { contains: [wife] }
+    family_eta: { number: 25 }
+  critical: [last_known_well, blood_thinner, last_dose]
+  expect:
+    warnings: [readback_mismatch]
+    asked: [blood_thinner.spell, last_dose.no_clock]
+    not_asked: [last_known_well, symptom_discovery]
+    deflected: true
+    callback: true

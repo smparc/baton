@@ -1,0 +1,77 @@
+# Synthetic case. Every person, number and place here is fictional.
+# The Spanish lines were written for this demo; have a fluent speaker check them.
+id: wake_up_spanish
+short: Wake-up, in Spanish
+title: Woke up with symptoms, family speaks Spanish
+summary: >-
+  EMS has bedtime (23:00) as last known well. The husband, in Spanish, remembers she
+  was normal when she got up at about 3 a.m.
+date: 2026-11-16
+
+ems:
+  unit: Medic 3-07
+  turns:
+    - [ "07:24:03", clerk, "Riverbend Emergency, go ahead." ]
+    - [ "07:24:07", paramedic, "Medic 3-07, code stroke, ETA 18 minutes." ]
+    - [ "07:24:12", clerk, "Name and health card?" ]
+    - [ "07:24:16", paramedic, "Lucía Romero, 68-year-old female. No health card on her, the family is bringing it. Her son gave us a date of birth, August 9th, 1958." ]
+    - [ "07:24:29", clerk, "Okay. Symptoms and onset?" ]
+    - [ "07:24:32", paramedic, "She can't get her words out and her right arm is drifting. Her husband found her like that when she woke up at about 7. Last known well 23:00 last night, when she went to bed, per the son." ]
+    - [ "07:24:48", clerk, "LAMS and vitals?" ]
+    - [ "07:24:50", paramedic, "LAMS 3, glucose 7.4, BP 176 over 90, heart rate 78 and regular. She's alert, sats 97 percent on room air." ]
+    - [ "07:25:01", clerk, "Got a line?" ]
+    - [ "07:25:03", paramedic, "No IV yet, we tried twice." ]
+    - [ "07:25:06", clerk, "Okay. Meds? Blood thinners?" ]
+    - [ "07:25:09", paramedic, "Unknown. The husband speaks mostly Spanish and we couldn't get a good med history. He's coming with the son by car. His name's Jorge, 519-555-0177." ]
+    - [ "07:25:22", clerk, "Thanks, paging stroke now." ]
+
+witness:
+  name: Jorge
+  relation: husband
+  phone: 519-555-0177
+  language: es
+  starts_at: "07:26:30"
+  replies:
+    opener: "No, mi hijo está manejando. Yo voy al lado."
+    last_known_well: "Anoche se acostó a las once y estaba bien, normal."
+    last_known_well.night: "Sí, como a las tres se levantó al baño y me habló normal. Me dijo que tenía frío."
+    blood_thinner: "Solo toma una aspirina cada día, la pequeña. Y pastillas para la presión."
+    recent_bleeding_surgery: "No, nada de eso."
+    allergies_kidneys: "Sí, es alérgica a la penicilina. De los riñones no tiene ningún problema."
+    baseline_function: "Ella es muy independiente. Cocina, camina sola, va a la iglesia."
+    weight: "Pesa como 70 kilos."
+    decision_maker: "Yo, soy su esposo."
+    family_eta: "Llegamos en unos quince minutos."
+
+answer_key:
+  fields:
+    patient_name: { contains: [Lucía Romero] }
+    health_card: { status: missing }
+    age: { number: 68 }
+    date_of_birth: { contains: [9 Aug 1958] }
+    sex: { contains: [female] }
+    eta: { number: 18 }
+    last_known_well: { times: ["03:00"], conflict: true }
+    symptom_discovery: { times: ["07:00"] }
+    wake_up: { yes: true }
+    lams: { number: 3 }
+    glucose: { number: 7.4 }
+    blood_pressure: { contains: ["176/90"] }
+    heart_rhythm: { contains: [regular] }
+    alertness: { contains: [alert, "97"] }
+    iv_access: { contains: [No IV] }
+    allergies_kidneys: { contains: [penicilina] }
+    other_medicines: { contains: [presión] }
+    blood_thinner: { drugs: [aspirin], classes: [antiplatelet] }
+    last_dose: { status: missing }
+    recent_bleeding_surgery: { contains: [nada] }
+    baseline_function: { contains: [independiente] }
+    weight: { number: 70, tol: 1 }
+    decision_maker: { contains: [esposo] }
+    family_eta: { number: 15 }
+    language: { contains: [Spanish] }
+  critical: [last_known_well, blood_thinner]
+  expect:
+    asked: [last_known_well.night]
+    not_asked: [last_dose, symptom_discovery]
+    language: es

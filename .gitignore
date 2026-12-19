@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.DS_Store
+.claude/
+# Research data stays out of the repo: it contains personal details.
+*.csv
+*.pdf
+*.zip
+# Private notes
+notes/
+# A VS Code extension's local scripts, not part of Baton
+.github/modernize/

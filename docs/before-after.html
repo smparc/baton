@@ -1,0 +1,433 @@
+<!doctype html>
+<!-- A before/after story, about 80 seconds. Open it in a browser; no server needed.
+     Words and times come from baton/data/cases/1_found_down.yaml. It is an illustration, not
+     the product, and it claims no measured time saving.
+     Keys: Space or Right = next, Left = back, P = play or pause, R = restart. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before and after Baton</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --ink: #13202b; --ink-2: #4b5967; --line: #d6dde4; --ground: #edf0f3; --banner: #11232f; --action: #0b5f73;
+  --warn: #874900; --warn-soft: #fff4dd; --good: #14603c; --good-soft: #e4f3ea; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--banner); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+h1, h2, h3, p { margin: 0; }
+
+/* Everything is laid out on a 1600 by 900 stage, then scaled to the window. */
+#stage { position: absolute; left: 50%; width: 1600px; height: 900px; background: var(--ground); transform-origin: 0 0; overflow: hidden; }
+header { position: absolute; inset: 0 0 auto; height: 148px; padding: 0 44px; background: var(--banner); color: #fff; display: flex; align-items: center; gap: 44px; }
+#clock { font-size: 88px; font-weight: 700; letter-spacing: -.03em; min-width: 250px; }
+#caption { font-size: 34px; line-height: 1.25; font-weight: 500; max-width: 920px; text-wrap: balance; }
+header small { margin-left: auto; text-align: right; font-size: 17px; line-height: 1.35; color: #b6c5cf; white-space: nowrap; }
+
+.scene { position: absolute; inset: 148px 0 0; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
+.scene.on { opacity: 1; visibility: visible; }
+[data-on] { opacity: 0; transition: opacity .35s; }
+[data-on].on { opacity: 1; }
+
+/* home */
+#home svg { display: block; width: 1600px; height: 752px; }
+
+/* the two lanes */
+.lane { position: absolute; left: 32px; right: 32px; height: 350px; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.lane.without { top: 20px; }
+.lane.with { top: 386px; }
+.lane h2 { position: absolute; left: 26px; top: 18px; font-size: 27px; }
+.lane.with h2 { color: var(--action); }
+.lane > svg { position: absolute; left: 0; top: 0; width: 1060px; height: 350px; }
+.say { position: absolute; bottom: 146px; width: max-content; max-width: 400px; padding: 11px 18px 13px; border: 0 solid var(--ground); border-radius: 16px; background: var(--ground); font-size: 22px; line-height: 1.3; }
+.say b { display: block; font-size: 16px; color: var(--ink-2); font-weight: 600; }
+.say::after { content: ""; position: absolute; left: 44px; top: 100%; margin-top: -1px; border: 11px solid transparent; border-top-color: inherit; border-bottom: 0; }
+.say.car::after { border-top-width: 48px; }
+.say.radio { max-width: 480px; }
+.say.hospital { bottom: 208px; }
+.say.hospital::after { left: auto; right: 70px; }
+.say.family { background: #d5e9ef; border-color: #d5e9ef; }
+.say.thought { background: #fff; border: 2px dashed #7d8b98; }
+.say.thought::before, .say.thought::after { content: ""; position: absolute; left: 44px; top: calc(100% + 8px); width: 15px; height: 15px; margin: 0; border: 2px solid #7d8b98; border-radius: 50%; }
+.say.thought::after { left: 52px; top: calc(100% + 29px); width: 10px; height: 10px; }
+.knows { position: absolute; right: 0; top: 0; bottom: 0; width: 476px; padding: 20px 26px; border-left: 1px solid var(--line); }
+.knows h3 { margin-bottom: 10px; font-size: 20px; font-weight: 600; color: var(--ink-2); }
+.fact { border-radius: 12px; padding: 9px 14px 11px; margin: 0 -14px 6px; transition: background .4s; }
+.fact span { display: block; font-size: 17px; color: var(--ink-2); }
+.fact strong { display: block; font-size: 36px; line-height: 1.15; letter-spacing: -.02em; }
+.fact em { font-style: normal; font-size: 18px; font-weight: 600; color: var(--ink-2); }
+.fact.warn { background: var(--warn-soft); } .fact.warn em { color: var(--warn); }
+.fact.good { background: var(--good-soft); } .fact.good em { color: var(--good); }
+.teams { font-size: 18px; margin-top: 10px; color: var(--ink-2); }
+.teams b { color: var(--ink); }
+
+/* what each team is still asking */
+#teams { padding: 18px 44px 0; }
+.known { display: flex; gap: 16px; align-items: baseline; padding: 11px 20px 13px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 21px; white-space: nowrap; }
+.known b { color: var(--good); }
+.grid { display: grid; grid-template-columns: 172px repeat(3, 1fr); gap: 10px 18px; margin-top: 12px; }
+.grid h2 { font-size: 26px; letter-spacing: -.01em; }
+.grid h3 { font-size: 23px; line-height: 1.2; align-self: center; }
+.grid h3 b { display: block; margin-top: 6px; font-size: 54px; line-height: 1; letter-spacing: -.03em; color: var(--warn); }
+.grid h3 small { display: block; font-size: 17px; line-height: 1.3; font-weight: 500; color: var(--ink-2); }
+.grid h3.with { color: var(--action); }
+.grid h3.zero b { color: var(--good); }
+.asks { display: grid; gap: 5px; align-content: start; padding: 7px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.asks.with { border: 2px solid var(--action); }
+.ask { position: relative; padding: 2px 14px 4px; border-radius: 9px; border: 1px dashed #d9a94e; background: var(--warn-soft); transition: background .5s, border-color .5s; }
+.ask span { display: block; font-size: 16px; line-height: 1.25; color: var(--ink-2); }
+.ask strong { display: block; font-size: 22px; line-height: 1.15; color: var(--warn); letter-spacing: -.01em; }
+.ask em { position: absolute; right: 14px; top: 3px; font-style: normal; font-size: 16px; color: var(--ink-2); }
+.ask.closed { border: 1px solid #b9dcc6; background: var(--good-soft); }
+.ask.closed strong { color: var(--ink); }
+#line { margin-top: 10px; min-height: 70px; display: flex; align-items: center; gap: 18px; font-size: 25px; line-height: 1.3; }
+#line p { padding: 13px 22px 15px; border-radius: 16px; background: #d5e9ef; }
+#line p.plain { padding: 0; background: none; color: var(--ink-2); font-size: 23px; }
+#line p b { font-weight: 600; color: var(--action); }
+
+/* closing comparison */
+#compare { padding: 34px 60px; background: #fff; }
+#compare h1 { font-size: 40px; letter-spacing: -.02em; }
+#compare svg { display: block; width: 1480px; height: 400px; margin-top: 6px; }
+#compare svg text { font-size: 22px; fill: var(--ink); }
+.ends { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 8px; font-size: 24px; line-height: 1.35; }
+.ends h2 { font-size: 24px; margin-bottom: 4px; }
+.note { position: absolute; left: 60px; bottom: 22px; font-size: 19px; color: var(--ink-2); }
+
+/* controls sit in their own strip under the picture, so they never cover it */
+nav { position: fixed; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+nav button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border: 0; border-radius: 8px; background: #33505f; color: #fff; cursor: pointer; }
+nav #play { min-width: 112px; background: #dcedf1; color: #0b3c49; }
+nav button:focus-visible { outline: 3px solid #7cc4d6; }
+body.idle { cursor: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ambulance" viewBox="0 0 170 96">
+    <path d="M4 14h104v62H4z" fill="#fff" stroke="#13202b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M108 30h30l26 24v22h-56z" fill="#fff" stroke="#13202b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M118 38h17l17 16h-34z" fill="#bfe0ea"/><path d="M6 60h156v9H6z" fill="#c8372d"/>
+    <path d="M50 20h12v11h11v12H62v11H50V43H39V31h11z" fill="#c8372d"/><rect x="82" y="3" width="20" height="10" rx="4" fill="#2b7de0"/>
+    <g fill="#13202b"><circle cx="38" cy="78" r="15"/><circle cx="134" cy="78" r="15"/></g><g fill="#cfd6dc"><circle cx="38" cy="78" r="6"/><circle cx="134" cy="78" r="6"/></g>
+  </symbol>
+  <symbol id="car" viewBox="0 0 128 64">
+    <path d="M6 48V32q0-6 8-7l14-3L44 6h36l20 17 18 4q6 1 6 8v13z" fill="#4c7f95" stroke="#13202b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M38 22l10-10h12v10zM66 12h12l11 10H66z" fill="#dcebf0"/>
+    <g fill="#13202b"><circle cx="34" cy="49" r="12"/><circle cx="98" cy="49" r="12"/></g><g fill="#cfd6dc"><circle cx="34" cy="49" r="5"/><circle cx="98" cy="49" r="5"/></g>
+  </symbol>
+  <symbol id="house" viewBox="0 0 110 100">
+    <path d="M14 46h82v52H14z" fill="#efe2cf" stroke="#13202b" stroke-width="4"/><path d="M4 50L55 8l51 42z" fill="#9b5a44" stroke="#13202b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M46 66h20v32H46z" fill="#6c4636"/><path d="M22 58h16v16H22zM74 58h16v16H74z" fill="#fff" stroke="#13202b" stroke-width="3"/>
+  </symbol>
+  <symbol id="hospital" viewBox="0 0 170 170">
+    <path d="M10 34h150v134H10z" fill="#f4f7f9" stroke="#13202b" stroke-width="4"/><path d="M66 6h38v42H66z" fill="#0b5f73" stroke="#13202b" stroke-width="4"/>
+    <path d="M76 15v24M94 15v24M76 27h18" stroke="#fff" stroke-width="5"/>
+    <path d="M26 60h22v18H26zM60 60h22v18H60zM94 60h22v18H94zM128 60h22v18h-22zM26 92h22v18H26zM128 92h22v18h-22z" fill="#bfd9e2"/>
+    <path d="M58 112h54v56H58z" fill="#7fb2c1" stroke="#13202b" stroke-width="4"/><path d="M85 112v56" stroke="#13202b" stroke-width="3"/><path d="M50 98h70v14H50z" fill="#c8372d"/>
+  </symbol>
+</svg>
+
+<div id="stage">
+  <header><div id="clock">13:40</div><p id="caption" aria-live="polite"></p><small>Illustration<br>Made-up patient</small></header>
+
+  <section class="scene" id="home">
+    <svg viewBox="0 0 1600 752" aria-hidden="true">
+      <path d="M0 0h1600v560H0z" fill="#e3e9ec"/><path d="M0 560h1600v192H0z" fill="#d5c7b2"/><path d="M0 552h1600v12H0z" fill="#fff"/>
+      <path d="M180 110h280v200H180z" fill="#c5e2ee" stroke="#fff" stroke-width="14"/><path d="M320 110v200M180 210h280" stroke="#fff" stroke-width="8"/>
+      <path d="M104 406h592v150H104z" fill="#f7f5f1"/><path d="M252 406v150M400 406v150M548 406v150" stroke="#d8d3ca" stroke-width="4"/><path d="M90 388h620v18H90z" fill="#8f7256"/>
+      <g fill="#8f7256"><circle cx="236" cy="430" r="6"/><circle cx="384" cy="430" r="6"/><circle cx="532" cy="430" r="6"/><circle cx="680" cy="430" r="6"/></g>
+      <path d="M566 344h34v44h-34z" fill="#dd8b34"/><path d="M562 332h42v14h-42z" fill="#fff" stroke="#c9c3b8" stroke-width="2"/><path d="M566 356h34v20h-34z" fill="#fff"/>
+      <path d="M1250 130h210v426h-210z" fill="#b9d6e2" stroke="#fff" stroke-width="16"/><path d="M1258 440h194v116h-194z" fill="#9db98f"/>
+      <g id="door"><path d="M1250 130h210v426h-210z" fill="#7c5a44"/><circle cx="1276" cy="350" r="9" fill="#e0c9a0"/></g>
+      <g id="robert"><g transform="scale(1.35)">
+        <path d="M-24-96h20V-6h-20zM4-96h20V-6H4z" fill="#4a5560"/><path d="M-30-8h28v8h-28zM2-8h28v8H2z" fill="#2c333a"/>
+        <rect x="-50" y="-188" width="20" height="84" rx="10" fill="#48694f"/><rect x="30" y="-188" width="20" height="84" rx="10" fill="#48694f"/><rect x="-34" y="-196" width="68" height="108" rx="24" fill="#567c5f"/>
+        <circle cx="-40" cy="-100" r="10" fill="#e6b998"/><circle cx="40" cy="-100" r="10" fill="#e6b998"/><circle cy="-226" r="32" fill="#e6b998"/><path d="M-33-228a33 33 0 0 1 66 0q-10-16-33-16t-33 16z" fill="#c9ced3"/>
+      </g></g>
+      <g id="linda"><g transform="scale(1.35)">
+        <path d="M-20-90h16V-6h-16zM4-90h16V-6H4z" fill="#39444f"/><path d="M-26-8h24v8h-24zM2-8h24v8H2z" fill="#6c4636"/>
+        <rect x="-44" y="-172" width="18" height="78" rx="9" fill="#275d84"/><rect x="26" y="-172" width="18" height="78" rx="9" fill="#275d84"/><path d="M-26-176q26-16 52 0l10 100h-72z" fill="#2f6f9c"/>
+        <circle cx="-35" cy="-92" r="9" fill="#efc7a6"/><circle cx="35" cy="-92" r="9" fill="#efc7a6"/>
+        <path d="M-34-176v-30a34 34 0 0 1 68 0v30z" fill="#8a5a3c"/><circle cy="-202" r="27" fill="#efc7a6"/><path d="M-29-204a29 29 0 0 1 58 0q-14-14-29-14t-29 14z" fill="#8a5a3c"/>
+      </g></g>
+      <g id="away"><path d="M0 0h1600v752H0z" fill="#11232f"/><text x="800" y="390" text-anchor="middle" font-size="44" font-weight="600" fill="#fff">Nobody is with him</text></g>
+    </svg>
+  </section>
+
+  <section class="scene" id="road"></section>
+
+  <section class="scene" id="teams">
+    <div class="known"><b>Both know from the call</b> Robert Haines, 72 &nbsp;·&nbsp; health card &nbsp;·&nbsp; right arm and face weakness &nbsp;·&nbsp; severity 4 of 5 &nbsp;·&nbsp; blood sugar 6.2 &nbsp;·&nbsp; BP 188/96 &nbsp;·&nbsp; IV in place</div>
+    <div class="grid" id="asks"></div>
+    <div id="line" aria-live="polite"></div>
+  </section>
+
+  <section class="scene" id="compare">
+    <h1>When did the hospital get each answer?</h1>
+    <svg viewBox="0 0 1480 400" id="plot" role="img" aria-label="With Baton the hospital had all six answers between 14:55 and 14:57, before the ambulance arrived at 15:04. Without it, 15:08 at the earliest."></svg>
+    <div class="ends">
+      <div><h2>What Baton changes</h2><p>The family is asked during the drive, and each answer goes to the teams waiting for it.</p></div>
+      <div><h2>What it doesn't</h2><p>The drive, the stretcher rules, the staffing at night, or the queue for CT.</p></div>
+    </div>
+    <p class="note">One scripted case, not a measured time saving. Some hospitals would phone Linda on the way. Here, nobody does.</p>
+  </section>
+</div>
+
+<nav aria-label="Playback"><button id="back">Back</button><button id="next">Next</button><button id="play">Play all</button><button id="restart">Restart</button></nav>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const all = (selector) => document.querySelectorAll(selector);
+const minutes = (text) => { const [h, m] = text.split(":").map(Number); return h * 60 + m; };
+
+// ------------------------------------------------------------ the story, one entry per beat
+const EMS_TIME = ["14:30", "From the paramedic's call"];
+const FLAGGED = ["14:30", "Flagged: that's when he was found", "warn"];
+const WHICH = ["Yes, but which one?", "His wife wasn't sure of the drug", "warn"];
+const CONFIRMED = ["13:40", "Confirmed by the stroke physician", "good"];
+const ELIQUIS = ["Eliquis", "From Linda, 14:55", "good"];
+const BEATS = [   // hold = seconds to stay here when playing it all
+  { at: "13:40", scene: "home", hold: 3.5, say: "Linda leaves for the store. Robert is fine." },
+  { at: "14:30", scene: "home", hold: 4, say: "She comes home and finds him on the kitchen floor." },
+  { at: "14:53", scene: "road", hold: 7, say: "The paramedic calls ahead. Both hospitals hear the same good report.",
+    without: [EMS_TIME, WHICH], with: [FLAGGED, WHICH] },
+  { at: "14:53", scene: "teams", hold: 8, say: "So they know who's coming. But each team still has questions only the family can answer." },
+  { at: "14:54", scene: "road", hold: 5, say: "Linda is following in a neighbour's car. Baton texts her.",
+    without: [EMS_TIME, WHICH], with: [FLAGGED, WHICH] },
+  { at: "14:55", scene: "road", hold: 6, say: "She has the answers. Only one hospital has asked her.",
+    without: [EMS_TIME, WHICH], with: [["13:40 or 14:30", "Sources disagree by 50 min", "warn"], ELIQUIS] },
+  { at: "14:58", scene: "teams", hold: 6, say: "Each answer goes to the teams that were waiting for it.",
+    without: [EMS_TIME, WHICH], with: [CONFIRMED, ELIQUIS] },
+  { at: "15:04", scene: "road", hold: 7, say: "Both ambulances arrive. Robert can't get the words out, so he can't fill the gaps himself.",
+    without: [EMS_TIME, WHICH], with: [CONFIRMED, ELIQUIS] },
+  { at: "15:08", scene: "road", hold: 6, say: "Linda arrives. Without Baton, this is the first time anyone asks her.",
+    without: [["13:40", "Learned 4 min after arrival", "warn"], ["Eliquis", "Learned 4 min after arrival", "warn"]], with: [CONFIRMED, ELIQUIS] },
+  { at: "15:08", scene: "compare", hold: 9, say: "Same patient, same call, same drive. What changed is when the family was asked." },
+];
+
+// ------------------------------------------------------------ what each team is still asking
+// [question, before anyone asks Linda, her answer, minute she gave it (from the scripted case)]
+const at = (text) => { const [h, m, sec = 0] = text.split(":").map(Number); return h * 60 + m + sec / 60; };
+const WELL = ["When was he last well?", "14:30, but that's when he was found", "13:40", "14:55:15", "14:58"];
+const DRUG = ["Which blood thinner?", "Not known yet", "Eliquis, 5 mg", "14:55:40"];
+const DOSE = ["When was the last dose?", "Not known yet", "About 08:00", "14:56:05"];
+const FALL = ["Any recent surgery, bleeding or falls?", "Not known yet", "Tripped last week, didn't hit his head", "14:56:30"];
+const DYE = ["Any allergies or kidney problems?", "Not known yet", "None she knows of", "14:56:55"];
+const KILOS = ["How much does he weigh?", "Not known yet", "About 82 kg", "14:57:45"];
+const TEAMS = [["Stroke physician", [WELL, DRUG, DOSE, FALL]], ["CT", [WELL, DYE]], ["Pharmacy", [DRUG, DOSE, KILOS]]];
+const REPLIES = [   // Linda's words, shown as each gap closes
+  ["14:55", "When I left for the store at twenty to two he was fine."],
+  ["14:55:27", "I took a picture of the bottle... it's Eliquis, 5 milligrams."],
+  ["14:55:52", "I think he took it this morning around eight."],
+  ["14:56:17", "He tripped on the front step last week, but he didn't hit his head."],
+  ["14:56:42", "No allergies that I know of. His kidneys are fine."],
+  ["14:57:20", "About 180 pounds."],
+];
+$("asks").innerHTML = `<i></i>${TEAMS.map(([name]) => `<h2>${name}</h2>`).join("")}` + ["without", "with"].map((kind) => `
+  <h3 class="${kind}">${kind === "with" ? "With" : "Without"} Baton<b></b><small></small></h3>
+  ${TEAMS.map(([, asks]) => `<div class="asks ${kind}">${asks.map((a) => `<div class="ask"><span>${a[0]}</span><strong></strong><em></em></div>`).join("")}</div>`).join("")}`).join("");
+
+function showGaps() {
+  for (const kind of ["without", "with"]) {
+    const boxes = all(`.asks.${kind} .ask`);
+    let open = 0;
+    TEAMS.flatMap(([, asks]) => asks).forEach(([, before, answer, heard, settled = heard], i) => {
+      const told = kind === "with" && now >= at(heard) - 1e-6, closed = kind === "with" && now >= at(settled) - 1e-6;
+      open += !closed;
+      boxes[i].classList.toggle("closed", closed);
+      boxes[i].querySelector("strong").textContent = !told ? before : settled === heard ? answer : closed ? `${answer}, confirmed` : `${answer}, to confirm`;
+      boxes[i].querySelector("em").textContent = told ? `Linda, ${heard.slice(0, 5)}` : "";
+    });
+    const head = document.querySelector(`.grid h3.${kind}`);
+    head.classList.toggle("zero", !open);
+    head.querySelector("b").textContent = open;
+    head.querySelector("small").textContent = now < at("14:54") ? "questions open" : kind === "without" ? "still open. They'll ask when he arrives." : open ? "questions open" : "open, 6 min before he arrives";
+  }
+  const reply = now >= at("14:58") || now < at("14:55") ? null : REPLIES.filter(([from]) => now >= at(from) - 1e-6).at(-1);
+  const line = reply ? `<p><b>Linda, by text:</b> “${reply[1]}”</p>`
+    : now < at("14:55") ? `<p class="plain">The paramedic told them everything they could see and measure. The rest is in Linda's head, and on her phone.</p>`
+    : `<p class="plain">AI reads each reply and arranges each team's screen. Code checks that no safety fact is left out.</p>`;
+  if ($("line").innerHTML !== line) $("line").innerHTML = line;
+}
+
+// ------------------------------------------------------------ the two lanes
+const RADIO = "<b>Paramedic</b>Robert Haines, 72. Right arm and face weakness. Last known well 14:30, that's when his wife found him. He's on a blood thinner, but she doesn't know which one.";
+const SAYS = {   // beats it shows on, who it follows, style, words
+  without: [
+    ["2", "ambulance", "radio", RADIO],
+    ["4", "car", "thought", "<b>Linda</b>I'm right behind them. Nobody has asked me anything."],
+    ["4", "hospital", "", "<b>Stroke team</b>Code stroke, 10 minutes out. Get CT ready."],
+    ["5", "car", "thought", "<b>Linda</b>He was fine at 13:40. And I have a picture of his pill bottle."],
+    ["5", "hospital", "", "<b>Stroke team</b>Which blood thinner? We'll ask when he gets here."],
+    ["7", "hospital", "", "<b>Stroke team</b>Robert, which blood thinner do you take? … Is his wife here yet?"],
+    ["8", "hospital", "family", "<b>Linda</b>He was fine when I left at 13:40. It's Eliquis."],
+  ],
+  with: [
+    ["2", "ambulance", "radio", RADIO],
+    ["4", "car", "", "<b>Baton, by text</b>When was the last time you saw Robert completely normal?"],
+    ["4", "hospital", "", "<b>Stroke team</b>Code stroke, 10 minutes out. Get CT ready."],
+    ["5", "car", "family", "<b>Linda</b>When I left for the store at twenty to two he was fine. … it's Eliquis"],
+    ["7", "hospital", "", "<b>Stroke team</b>Fine at 13:40, on Eliquis, last dose at 8. We're ready for him."],
+    ["8", "hospital", "", "<b>Stroke team</b>Linda? We already have your answers."],
+  ],
+};
+$("road").innerHTML = [["without", "Without Baton"], ["with", "With Baton"]].map(([kind, title]) => `
+  <article class="lane ${kind}"><h2>${title}</h2>
+    <svg viewBox="0 0 1060 350" aria-hidden="true">
+      <path d="M0 290h1060v60H0z" fill="#dfe5ea"/><path d="M0 320h1060" stroke="#fff" stroke-width="5" stroke-dasharray="34 24"/>
+      <use href="#house" x="20" y="192" width="110" height="100"/><use href="#hospital" x="888" y="152" width="140" height="140"/>
+      <g class="car-art"><use href="#car" y="254" width="112" height="56"/></g><g class="ambulance-art"><use href="#ambulance" y="222" width="150" height="85"/></g>
+    </svg>
+    ${SAYS[kind].map(([on, who, style, words]) => `<div class="say ${who} ${style}" data-on="${on}" data-follow="${who}">${words}</div>`).join("")}
+    <div class="knows"><h3>Robert Haines, 72, arriving 15:04</h3>
+      ${["Last known well", "Blood thinner"].map((name) => `<div class="fact"><span>${name}</span><strong></strong><em></em></div>`).join("")}
+      ${kind === "with" ? `<p class="teams" data-on="7 8">Already on screen for <b>each team that needs it</b></p>` : `<p class="teams" data-on="8">Someone still has to tell <b>CT and Pharmacy</b></p>`}</div>
+  </article>`).join("");
+
+// ------------------------------------------------------------ the closing chart
+{
+  const x = (text) => 470 + (minutes(text) - minutes("14:53")) * 58;
+  const rows = [["Last well at 13:40, not 14:30", "Stroke physician, CT", "14:55"], ["The blood thinner is Eliquis", "Stroke physician, Pharmacy", "14:55"],
+    ["Last dose about 08:00", "Stroke physician, Pharmacy", "14:56"], ["Tripped last week, didn't hit his head", "Stroke physician", "14:56"],
+    ["No known allergies or kidney problems", "CT", "14:56"], ["Weighs about 82 kg", "Pharmacy", "14:57"]];
+  $("plot").innerHTML = `
+    <path d="M${x("15:04")} 40H1480V366H${x("15:04")}z" fill="#f3f5f7"/><path d="M${x("15:04")} 40V366" stroke="#13202b" stroke-width="4"/>
+    <text x="${x("15:04") + 2}" y="26" text-anchor="end" font-weight="600">Ambulance arrives, 15:04</text>
+    <text x="${x("14:55")}" y="26" text-anchor="middle" font-weight="600" style="fill:#0b5f73">With Baton</text>
+    <text x="${x("15:08")}" y="26" text-anchor="middle" font-weight="600">Without, 15:08 or later</text>
+    ${rows.map(([fact, teams, heard], i) => { const y = 68 + i * 53; return `
+      <text y="${y}" font-weight="600" style="font-size:22px">${fact}</text><text y="${y + 20}" style="font-size:16px;fill:#4b5967">${teams}</text>
+      <path d="M${x(heard)} ${y}H${x("15:08")}" stroke="#c3ccd4" stroke-width="5"/>
+      <circle cx="${x(heard)}" cy="${y}" r="12" fill="#0b5f73"/><text x="${x(heard) - 22}" y="${y + 7}" text-anchor="end" style="font-size:20px;fill:#0b5f73" font-weight="600">${heard}</text>
+      <circle cx="${x("15:08")}" cy="${y}" r="11" fill="#fff" stroke="#13202b" stroke-width="4"/>`; }).join("")}`;
+}
+
+// ------------------------------------------------------------ everything that moves follows the clock
+let beat = 0, now = minutes(BEATS[0].at), run = 0, playing = false, moving = false, looping = false, loops = 0;
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const part = (from, to) => clamp((now - minutes(from)) / (minutes(to) - minutes(from)));
+
+function move() {
+  const whole = Math.floor(now + 1e-6);
+  $("clock").textContent = `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
+
+  // Home: Linda goes out, and comes back at 14:30. Nobody sees what happens in between.
+  const out = part("13:40", "13:47"), back = part("14:23", "14:30"), found = now >= minutes("14:05");
+  $("linda").setAttribute("transform", `translate(${found ? 1340 - 350 * back : 1080 + 270 * out} 650)`);
+  $("door").style.opacity = found ? 0 : 1 - clamp(out * 4);
+  $("robert").setAttribute("transform", found ? "translate(420 665) rotate(90)" : "translate(840 650)");
+  $("away").style.opacity = Math.min(part("13:47", "13:52"), 1 - part("14:19", "14:24"));
+
+  // Road: both lanes share one clock, so both ambulances are always in the same place.
+  const x = { ambulance: 300 + 400 * part("14:52", "15:04"), car: 140 + 430 * part("14:53", "15:08"), hospital: 622 };
+  for (const who of ["ambulance", "car"]) all(`.${who}-art`).forEach((e) => e.setAttribute("transform", `translate(${x[who]} 0)`));
+  all(".say").forEach((e) => { e.style.left = `${x[e.dataset.follow]}px`; });
+  showGaps();
+}
+
+const speak = (shown) => all("[data-on]").forEach((e) => e.classList.toggle("on", shown(e.dataset.on.split(" ").map(Number))));
+
+function show() {
+  const b = BEATS[beat];
+  $("caption").textContent = b.say;
+  all(".scene").forEach((s) => s.classList.toggle("on", s.id === b.scene));
+  speak((beats) => beats.includes(beat));
+  for (const kind of ["without", "with"]) {
+    if (b[kind]) all(`.lane.${kind} .fact`).forEach((e, i) => {
+      const [value, note, tone = ""] = b[kind][i];
+      e.className = `fact ${tone}`;
+      e.querySelector("strong").textContent = value;
+      e.querySelector("em").textContent = note;
+    });
+  }
+}
+
+// Waits for `ms` of play, one frame at a time. While paused the count stops, unless `always`.
+// A frame gap over 0.1 s (a hidden tab) counts as a pause. False if something else took over.
+async function elapse(ms, mine, always, onFrame) {
+  let done = 0, last = performance.now();
+  while (done < ms) {
+    await new Promise(requestAnimationFrame);
+    if (mine !== run) return false;
+    const t = performance.now();
+    if (playing || always) done += Math.min(t - last, 100);
+    last = t;
+    onFrame?.(clamp(done / ms));
+  }
+  return true;
+}
+
+// Going forward runs the clock to the next beat. Going back jumps, and so does leaving the
+// house or reaching the chart. `auto`: part of playing it all, so Pause freezes it halfway.
+async function go(to, animate = true, auto = false) {
+  if (to < 0 || to >= BEATS.length) return false;
+  const mine = ++run, from = now, target = minutes(BEATS[to].at), previous = beat;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || BEATS[to].scene === "compare" || (BEATS[beat].scene === "home" && BEATS[to].scene !== "home");
+  const slow = { home: 5000, teams: 14000 }[BEATS[to].scene];      // steady clock, so it can be followed
+  if (animate && !still && target > from) {
+    moving = true; label();
+    if (BEATS[to].scene === "teams") $("caption").textContent = BEATS[to].say;
+    all(".scene").forEach((s) => s.classList.toggle("on", s.id === BEATS[to].scene));
+    speak((beats) => beats.includes(previous) && beats.includes(to));
+    const length = slow || 1000 + 250 * (target - from);
+    const ease = (p) => (slow ? p : p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2);
+    if (!await elapse(length, mine, !auto, (p) => { now = from + (target - from) * ease(p); move(); })) return false;
+  }
+  moving = false; beat = to; now = target; move(); show(); label();
+  return true;
+}
+
+// "Play all" only at the start. After that the same button is Pause, Resume, or Play again.
+function label() {
+  $("play").textContent = playing ? "Pause" : moving || looping ? "Resume" : beat === 0 ? "Play all" : beat === BEATS.length - 1 ? "Play again" : "Resume";
+}
+
+// One loop plays the story. Pause freezes it where it is, even halfway through a move, and
+// Resume carries on from there. Back, Next and Restart take over from it.
+async function play() {
+  if (playing) { playing = false; return label(); }
+  playing = true; label();
+  if (looping) return;
+  const me = ++loops;
+  looping = true;
+  if (beat === BEATS.length - 1 && !moving) go(0, false);
+  let going = true;
+  while (going && beat < BEATS.length - 1) {
+    going = moving ? await go(beat + 1, true, true)
+      : await elapse(BEATS[beat].hold * 1000, run, false) && await go(beat + 1, true, true);
+  }
+  if (me === loops) { looping = false; playing = false; label(); }
+}
+function stop() { playing = false; looping = false; loops++; run++; label(); }
+
+$("next").onclick = () => { stop(); go(beat + 1); };
+$("back").onclick = () => { stop(); go(moving ? beat : beat - 1, false); };
+$("restart").onclick = () => { stop(); go(0, false); };
+$("play").onclick = play;
+addEventListener("keydown", (e) => {
+  const button = { " ": "next", ArrowRight: "next", ArrowLeft: "back", p: "play", r: "restart" }[e.key];
+  if (!button || e.metaKey || e.ctrlKey || (e.key === " " && e.target.closest("nav"))) return;
+  e.preventDefault();
+  $(button).click();
+});
+
+let resting;
+function wake() {
+  document.body.classList.remove("idle");
+  clearTimeout(resting);
+  resting = setTimeout(() => document.body.classList.add("idle"), 1800);
+}
+// The picture and the strip of controls under it are centred together.
+const BAR = 56;
+const fit = () => {
+  const scale = Math.min(innerWidth / 1600, (innerHeight - BAR) / 900), top = Math.max(0, (innerHeight - 900 * scale - BAR) / 2);
+  Object.assign($("stage").style, { top: `${top}px`, transform: `scale(${scale}) translateX(-50%)` });
+  document.querySelector("nav").style.top = `${top + 900 * scale + (BAR - document.querySelector("nav").offsetHeight) / 2}px`;
+};
+addEventListener("mousemove", wake);
+addEventListener("resize", fit);
+fit(); wake(); move(); show(); label();
+</script>
+</body>
+</html>

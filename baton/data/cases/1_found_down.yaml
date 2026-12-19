@@ -1,0 +1,80 @@
+# Synthetic case. Every person, number and place here is fictional.
+id: found_down
+short: Found down
+title: Found on the floor, on a blood thinner
+summary: >-
+  EMS reports "last known well 14:30", which is really when his wife found him.
+  She was out; the bottles are at home.
+date: 2026-11-14
+
+ems:
+  unit: Medic 2-14
+  turns:
+    - [ "14:52:02", clerk, "Riverbend Emergency, go ahead." ]
+    - [ "14:52:06", paramedic, "Hi, it's Medic 2-14. We're coming in with a code stroke, ETA about 12 minutes." ]
+    - [ "14:52:13", clerk, "Okay. Patient name and health card?" ]
+    - [ "14:52:18", paramedic, "Robert Haines, H-A-I-N-E-S. Health card 4821 337 906, version code HK." ]
+    - [ "14:52:30", clerk, "Reading back: Robert Haines, 4821 337 906, HK." ]
+    - [ "14:52:35", paramedic, "That's correct. He's a 72-year-old male, date of birth March 3rd, 1954." ]
+    - [ "14:52:42", clerk, "What are you seeing, and when did it start?" ]
+    - [ "14:52:46", paramedic, "Right arm and right face weakness, and he's having trouble getting words out. Last known well 14:30, that's when his wife found him on the kitchen floor." ]
+    - [ "14:53:00", clerk, "LAMS and vitals?" ]
+    - [ "14:53:02", paramedic, "LAMS is 4. Glucose 6.2. Pressure 188 over 96, heart rate 92 and irregular. He's alert, sats 96 percent on room air." ]
+    - [ "14:53:14", clerk, "Do you have a line in?" ]
+    - [ "14:53:16", paramedic, "Yeah, 18 gauge in the left AC, working well." ]
+    - [ "14:53:20", clerk, "Any blood thinners?" ]
+    - [ "14:53:22", paramedic, "His wife says he's on a blood thinner but she didn't know the name, and the bottles are at home. She's following us. Her name is Linda, number 519-555-0142." ]
+    - [ "14:53:35", clerk, "Got it, thanks. Paging the stroke team now." ]
+
+witness:
+  name: Linda
+  relation: wife
+  phone: 519-555-0142
+  language: en
+  starts_at: "14:54:00"
+  # Scripted replies, keyed by what the witness line just asked. Used for the demo's
+  # auto-reply and for the eval. In the live app you can type anything instead.
+  replies:
+    opener: "I'm in the car right behind the ambulance."
+    driving_pause: "It's okay, my neighbour is driving me. I'm in the passenger seat."
+    last_known_well: "When I left for the store at twenty to two he was fine. He was watching the golf and asked me to grab milk. I got back around half past two and he was on the kitchen floor."
+    blood_thinner: "Yes, he takes a blood thinner. Hold on, I took a picture of the bottle... it's Eliquis, 5 milligrams. He takes metoprolol too."
+    last_dose: "He takes it with breakfast and supper. I think he took it this morning around eight."
+    recent_bleeding_surgery: "No surgery. He tripped on the front step last week, but he didn't hit his head."
+    allergies_kidneys: "No allergies that I know of. His kidneys are fine."
+    baseline_function: "Totally independent. He still drives and golfs twice a week."
+    weight: "About 180 pounds."
+    decision_maker: "That would be me, I'm his wife."
+    family_eta: "We're maybe ten minutes away. Is he going to be okay?"
+
+answer_key:
+  fields:
+    patient_name: { contains: [Robert Haines] }
+    health_card: { readback: verified }
+    age: { number: 72 }
+    date_of_birth: { contains: [3 Mar 1954] }
+    sex: { contains: [male] }
+    eta: { number: 12 }
+    last_known_well: { times: ["13:40"], conflict: true }
+    symptom_discovery: { times: ["14:30"] }
+    deficits: { contains: [right arm] }
+    lams: { number: 4 }
+    glucose: { number: 6.2 }
+    blood_pressure: { contains: ["188/96"] }
+    heart_rhythm: { contains: [irregular] }
+    alertness: { contains: [alert, "96"] }
+    iv_access: { contains: [18 gauge] }
+    allergies_kidneys: { contains: [No allergies] }
+    other_medicines: { contains: [metoprolol] }
+    blood_thinner: { drugs: [apixaban], classes: [anticoagulant] }
+    last_dose: { times: ["08:00"] }
+    recent_bleeding_surgery: { contains: [tripped] }
+    baseline_function: { contains: [independent] }
+    weight: { number: 82, tol: 2 }
+    decision_maker: { contains: [wife] }
+    family_eta: { number: 10 }
+  critical: [last_known_well, blood_thinner, last_dose]
+  expect:
+    warnings: [lkw_is_found_time]
+    not_asked: [symptom_discovery, wake_up]
+    deflected: true
